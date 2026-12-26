@@ -253,7 +253,7 @@ function requireAdmin(req, res) {
     return session;
 }
 
-const server = http.createServer(async (req, res) => {
+async function handler(req, res) {
     try {
         const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
         const pathname = parsedUrl.pathname;
@@ -703,20 +703,27 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
-function shutdown() {
-    console.log('\nShutting down server...');
-    server.close(() => {
-        db.close();
-        process.exit(0);
+module.exports = handler;
+
+// Keep the original local development workflow unchanged.
+if (require.main === module) {
+    const server = http.createServer(handler);
+
+    function shutdown() {
+        console.log('\nShutting down server...');
+        server.close(() => {
+            db.close();
+            process.exit(0);
+        });
+    }
+
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
+
+    server.listen(PORT, HOST, () => {
+        console.log(`Trip Expense & Settlement Manager running at http://${HOST}:${PORT}`);
+        console.log(`Login Page: http://${HOST}:${PORT}/login`);
+        console.log(`Register Page: http://${HOST}:${PORT}/register`);
+        console.log(`Admin Database Console: http://${HOST}:${PORT}/admin`);
     });
 }
-
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
-
-server.listen(PORT, HOST, () => {
-    console.log(`Trip Expense & Settlement Manager running at http://${HOST}:${PORT}`);
-    console.log(`Login Page: http://${HOST}:${PORT}/login`);
-    console.log(`Register Page: http://${HOST}:${PORT}/register`);
-    console.log(`Admin Database Console: http://${HOST}:${PORT}/admin`);
-});
