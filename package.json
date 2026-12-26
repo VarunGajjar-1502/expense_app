@@ -1,0 +1,12 @@
+{
+  "name": "trip-expense-settlement-manager",
+  "version": "1.0.0",
+  "description": "Trip Expense & Settlement Manager with Node.js and SQLite database backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

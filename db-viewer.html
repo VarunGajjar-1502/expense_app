@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Database Console</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark shadow-sm mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold">
+                <i class="bi bi-shield-lock-fill me-2 text-warning"></i> Admin Database Console
+            </span>
+            <div class="d-flex gap-2 align-items-center">
+                <span id="adminUserBadge" class="badge bg-secondary d-none"></span>
+                <button type="button" id="refreshBtn" class="btn btn-outline-info btn-sm d-none">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                </button>
+                <button type="button" id="clearLogsBtn" class="btn btn-outline-secondary btn-sm d-none">
+                    <i class="bi bi-journal-x me-1"></i> Clear Logs
+                </button>
+                <button type="button" id="resetAllBtn" class="btn btn-outline-danger btn-sm d-none">
+                    <i class="bi bi-trash3 me-1"></i> Reset All Data
+                </button>
+                <button type="button" id="logoutBtn" class="btn btn-outline-warning btn-sm d-none">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                </button>
+                <a href="/" class="btn btn-primary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i> App
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div id="statusAlert" class="alert d-none" role="alert"></div>
+
+        <!-- Admin Login View -->
+        <div id="loginView" class="row justify-content-center mt-5">
+            <div class="col-md-5 col-lg-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h5 class="mb-0 fw-bold">
+                            <i class="bi bi-lock-fill text-warning me-2"></i> Admin Sign In
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-muted small mb-3">
+                            Database viewing and management are restricted to administrators only.
+                        </p>
+                        <form id="loginForm">
+                            <div class="mb-3">
+                                <label for="adminUsername" class="form-label fw-semibold">Admin Username</label>
+                                <input type="text" id="adminUsername" class="form-control" autocomplete="username" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="adminPassword" class="form-label fw-semibold">Admin Password</label>
+                                <input type="password" id="adminPassword" class="form-control" autocomplete="current-password" required>
+                            </div>
+                            <button type="submit" id="loginBtn" class="btn btn-dark w-100">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Database Management Console -->
+        <div id="dbView" class="d-none">
+            <div class="row g-3 mb-4">
+                <div class="col-md-3 col-6">
+                    <div class="card border-0 shadow-sm text-center h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">users</div>
+                            <div id="countUsers" class="fs-4 fw-bold text-info">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="card border-0 shadow-sm text-center h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">people</div>
+                            <div id="countPeople" class="fs-4 fw-bold text-primary">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="card border-0 shadow-sm text-center h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">transactions</div>
+                            <div id="countTransactions" class="fs-4 fw-bold text-success">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="card border-0 shadow-sm text-center h-100">
+                        <div class="card-body">
+                            <div class="text-muted small">participants</div>
+                            <div id="countParticipants" class="fs-4 fw-bold text-warning">0</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm py-2 px-3 d-flex flex-row justify-content-between align-items-center">
+                        <span class="text-muted small fw-semibold text-uppercase">Recorded Database Activities (latest 200)</span>
+                        <span id="countLogs" class="badge bg-info text-dark fs-6">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tablesContainer"></div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (replaces native browser confirm) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold" id="confirmModalTitle">Confirm Action</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3" id="confirmModalMessage"></div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmModalOkBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const TABLE_SCHEMAS = {
+            users: ['id', 'email', 'name', 'auth_provider', 'created_at'],
+            people: ['id', 'user_id', 'owner_email', 'name', 'created_at'],
+            transactions: [
+                'id', 'user_id', 'owner_email', 'type', 'description', 'amount',
+                'payer_id', 'from_person_id', 'to_person_id',
+                'actual_payer_id', 'debt_person_id', 'money_receiver_id',
+                'details', 'created_at'
+            ],
+            expense_participants: ['transaction_id', 'person_id'],
+            activity_logs: ['id', 'action', 'actor', 'target', 'details', 'created_at']
+        };
+
+        const loginView = document.getElementById('loginView');
+        const dbView = document.getElementById('dbView');
+        const statusAlert = document.getElementById('statusAlert');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const clearLogsBtn = document.getElementById('clearLogsBtn');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const adminUserBadge = document.getElementById('adminUserBadge');
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+
+        function showAlert(message, type) {
+            statusAlert.className = 'alert alert-' + (type || 'danger');
+            statusAlert.textContent = message;
+        }
+
+        function hideAlert() {
+            statusAlert.className = 'alert d-none';
+            statusAlert.textContent = '';
+        }
+
+        function setAuthenticatedUI(isAuth, username) {
+            loginView.classList.toggle('d-none', isAuth);
+            dbView.classList.toggle('d-none', !isAuth);
+            refreshBtn.classList.toggle('d-none', !isAuth);
+            clearLogsBtn.classList.toggle('d-none', !isAuth);
+            resetAllBtn.classList.toggle('d-none', !isAuth);
+            logoutBtn.classList.toggle('d-none', !isAuth);
+            adminUserBadge.classList.toggle('d-none', !isAuth);
+            if (isAuth && username) {
+                adminUserBadge.textContent = 'Admin: ' + username;
+            }
+            if (!isAuth) {
+                document.getElementById('tablesContainer').innerHTML = '';
+            }
+        }
+
+        const confirmModalEl = document.getElementById('confirmModal');
+        const confirmModalMessage = document.getElementById('confirmModalMessage');
+        const confirmModalOkBtn = document.getElementById('confirmModalOkBtn');
+        let confirmModalInstance = null;
+
+        function showConfirm(message) {
+            return new Promise(function (resolve) {
+                if (!confirmModalInstance) {
+                    confirmModalInstance = new bootstrap.Modal(confirmModalEl);
+                }
+                confirmModalMessage.textContent = message;
+                let decided = false;
+
+                function handleOk() {
+                    decided = true;
+                    confirmModalInstance.hide();
+                    resolve(true);
+                }
+
+                function handleHidden() {
+                    confirmModalOkBtn.removeEventListener('click', handleOk);
+                    if (!decided) {
+                        resolve(false);
+                    }
+                }
+
+                confirmModalOkBtn.addEventListener('click', handleOk, { once: true });
+                confirmModalEl.addEventListener('hidden.bs.modal', handleHidden, { once: true });
+                confirmModalInstance.show();
+            });
+        }
+
+        async function deleteAdminRecord(endpoint, confirmMessage) {
+            if (!(await showConfirm(confirmMessage))) {
+                return;
+            }
+            try {
+                const res = await fetch(endpoint, { method: 'DELETE' });
+                if (res.status === 401) {
+                    setAuthenticatedUI(false);
+                    showAlert('Session expired. Please sign in again.', 'warning');
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.error || 'Delete failed.', 'danger');
+                    return;
+                }
+                showAlert('Record deleted.', 'success');
+                await loadDatabase();
+            } catch (err) {
+                showAlert('Delete failed: ' + err.message, 'danger');
+            }
+        }
+
+        function formatLocalTimestamp(raw) {
+            // SQLite datetime('now') stores UTC as "YYYY-MM-DD HH:MM:SS"
+            if (typeof raw !== 'string') {
+                return String(raw);
+            }
+            const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)
+                ? raw.replace(' ', 'T') + 'Z'
+                : raw;
+            const date = new Date(iso);
+            if (Number.isNaN(date.getTime())) {
+                return raw;
+            }
+            return date.toLocaleString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+        }
+
+        function renderTableCard(tableName, rows, columns, getDeleteConfig) {
+            const card = document.createElement('div');
+            card.className = 'card border-0 shadow-sm mb-4';
+
+            const header = document.createElement('div');
+            header.className = 'card-header bg-white py-3 d-flex justify-content-between align-items-center';
+
+            const title = document.createElement('h5');
+            title.className = 'mb-0 fw-bold font-monospace';
+            title.textContent = tableName;
+
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-secondary';
+            badge.textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
+
+            header.appendChild(title);
+            header.appendChild(badge);
+            card.appendChild(header);
+
+            const body = document.createElement('div');
+            body.className = 'card-body p-0';
+
+            const responsive = document.createElement('div');
+            responsive.className = 'table-responsive';
+
+            const table = document.createElement('table');
+            table.className = 'table table-sm table-striped table-hover align-middle mb-0';
+
+            const thead = document.createElement('thead');
+            thead.className = 'table-dark';
+            const headRow = document.createElement('tr');
+            for (const col of columns) {
+                const th = document.createElement('th');
+                th.className = 'font-monospace small text-nowrap';
+                th.textContent = col;
+                headRow.appendChild(th);
+            }
+            if (getDeleteConfig) {
+                const actionTh = document.createElement('th');
+                actionTh.className = 'font-monospace small text-center text-nowrap';
+                actionTh.textContent = 'action';
+                headRow.appendChild(actionTh);
+            }
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            const totalCols = columns.length + (getDeleteConfig ? 1 : 0);
+
+            if (rows.length === 0) {
+                const emptyTr = document.createElement('tr');
+                const emptyTd = document.createElement('td');
+                emptyTd.colSpan = totalCols;
+                emptyTd.className = 'text-center text-muted py-4';
+                emptyTd.textContent = 'No rows yet.';
+                emptyTr.appendChild(emptyTd);
+                tbody.appendChild(emptyTr);
+            } else {
+                for (const row of rows) {
+                    const tr = document.createElement('tr');
+                    for (const col of columns) {
+                        const td = document.createElement('td');
+                        td.className = 'small text-nowrap';
+                        const val = row[col];
+                        if (val === null || val === undefined) {
+                            td.className += ' text-muted fst-italic';
+                            td.textContent = col === 'owner_email' ? 'legacy (unassigned)' : 'NULL';
+                        } else if (col === 'created_at') {
+                            td.textContent = formatLocalTimestamp(val);
+                            td.title = 'UTC: ' + String(val);
+                        } else {
+                            td.textContent = String(val);
+                        }
+                        tr.appendChild(td);
+                    }
+                    if (getDeleteConfig) {
+                        const cfg = getDeleteConfig(row);
+                        const actionTd = document.createElement('td');
+                        actionTd.className = 'text-center text-nowrap';
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'btn btn-sm btn-outline-danger py-0 px-2';
+                        btn.title = 'Delete row';
+                        btn.innerHTML = '<i class="bi bi-trash"></i>';
+                        btn.addEventListener('click', function () {
+                            deleteAdminRecord(cfg.endpoint, cfg.message);
+                        });
+                        actionTd.appendChild(btn);
+                        tr.appendChild(actionTd);
+                    }
+                    tbody.appendChild(tr);
+                }
+            }
+            table.appendChild(tbody);
+
+            responsive.appendChild(table);
+            body.appendChild(responsive);
+            card.appendChild(body);
+            return card;
+        }
+
+        async function loadDatabase() {
+            const container = document.getElementById('tablesContainer');
+            try {
+                const res = await fetch('/api/db', { cache: 'no-store' });
+                if (res.status === 401) {
+                    setAuthenticatedUI(false);
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
+                const data = await res.json();
+
+                const tables = data.tables || {};
+                const users = tables.users || [];
+                const people = tables.people || [];
+                const transactions = tables.transactions || [];
+                const participants = tables.expense_participants || [];
+                const logs = tables.activity_logs || [];
+
+                document.getElementById('countUsers').textContent = users.length;
+                document.getElementById('countPeople').textContent = people.length;
+                document.getElementById('countTransactions').textContent = transactions.length;
+                document.getElementById('countParticipants').textContent = participants.length;
+                document.getElementById('countLogs').textContent = logs.length;
+
+                container.innerHTML = '';
+                container.appendChild(
+                    renderTableCard('activity_logs (Database Activities)', logs, TABLE_SCHEMAS.activity_logs, null)
+                );
+                container.appendChild(
+                    renderTableCard('users', users, TABLE_SCHEMAS.users, (row) => ({
+                        endpoint: '/api/admin/users/' + row.id,
+                        message: 'Delete user "' + row.email + '" and ALL of their people and transactions?'
+                    }))
+                );
+                container.appendChild(
+                    renderTableCard('people', people, TABLE_SCHEMAS.people, (row) => ({
+                        endpoint: '/api/admin/people/' + row.id,
+                        message: 'Delete person "' + row.name + '" (ID ' + row.id + ')?'
+                    }))
+                );
+                container.appendChild(
+                    renderTableCard('transactions', transactions, TABLE_SCHEMAS.transactions, (row) => ({
+                        endpoint: '/api/admin/transactions/' + row.id,
+                        message: 'Delete transaction ID ' + row.id + ' (' + row.type + ')?'
+                    }))
+                );
+                container.appendChild(
+                    renderTableCard('expense_participants', participants, TABLE_SCHEMAS.expense_participants, null)
+                );
+            } catch (err) {
+                showAlert('Failed to load database: ' + err.message, 'danger');
+            }
+        }
+
+        async function checkSession() {
+            try {
+                const res = await fetch('/api/admin/session', { cache: 'no-store' });
+                const data = await res.json();
+                if (data.authenticated) {
+                    setAuthenticatedUI(true, data.username);
+                    await loadDatabase();
+                } else {
+                    setAuthenticatedUI(false);
+                }
+            } catch {
+                setAuthenticatedUI(false);
+            }
+        }
+
+        loginForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            hideAlert();
+            loginBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('adminUsername').value.trim(),
+                        password: document.getElementById('adminPassword').value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showAlert(data.error || 'Sign in failed.', 'danger');
+                    return;
+                }
+                document.getElementById('adminPassword').value = '';
+                setAuthenticatedUI(true, data.username);
+                await loadDatabase();
+            } catch (err) {
+                showAlert('Sign in failed: ' + err.message, 'danger');
+            } finally {
+                loginBtn.disabled = false;
+            }
+        });
+
+        logoutBtn.addEventListener('click', async function () {
+            await fetch('/api/admin/logout', { method: 'POST' });
+            setAuthenticatedUI(false);
+            showAlert('Signed out.', 'info');
+        });
+
+        refreshBtn.addEventListener('click', function () {
+            hideAlert();
+            loadDatabase();
+        });
+
+        clearLogsBtn.addEventListener('click', async function () {
+            if (!(await showConfirm('Clear all database activity logs?'))) {
+                return;
+            }
+            const res = await fetch('/api/admin/logs', { method: 'DELETE' });
+            if (res.status === 401) {
+                setAuthenticatedUI(false);
+                showAlert('Session expired. Please sign in again.', 'warning');
+                return;
+            }
+            if (!res.ok) {
+                showAlert('Failed to clear logs.', 'danger');
+                return;
+            }
+            showAlert('Activity logs cleared.', 'success');
+            await loadDatabase();
+        });
+
+        resetAllBtn.addEventListener('click', async function () {
+            if (!(await showConfirm('Permanently delete ALL users, people, and transactions from the database?'))) {
+                return;
+            }
+            const res = await fetch('/api/reset', { method: 'POST' });
+            if (res.status === 401) {
+                setAuthenticatedUI(false);
+                showAlert('Session expired. Please sign in again.', 'warning');
+                return;
+            }
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                showAlert(err.error || 'Reset failed.', 'danger');
+                return;
+            }
+            showAlert('Database reset complete.', 'success');
+            await loadDatabase();
+        });
+
+        checkSession();
+    </script>
+</body>
+</html>

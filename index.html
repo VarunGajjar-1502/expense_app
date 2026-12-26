@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Expense & Settlement Manager</title>
+    <!-- Bootstrap 5 CSS via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons via CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light">
+
+    <!-- Header / Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold fs-4">
+                <i class="bi bi-wallet2 me-2"></i> Trip Expense & Settlement Manager
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span id="userBadge" class="badge bg-light text-primary d-none"></span>
+                <button type="button" id="logoutBtn" class="btn btn-outline-light btn-sm d-none">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container pb-5">
+        <div id="serverAlert" class="alert d-none" role="alert"></div>
+        <div class="row g-4">
+
+            <!-- Left Column: Forms -->
+            <div class="col-lg-5">
+
+                <!-- 1. Add Person Card -->
+                <div class="card shadow-sm mb-4 border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 fw-bold text-primary">
+                            <i class="bi bi-person-plus-fill me-2"></i> Add People
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="personForm">
+                            <div class="input-group mb-3">
+                                <input type="text" id="personName" class="form-control" placeholder="Enter person name (e.g. Varun)">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-plus-lg me-1"></i> Add
+                                </button>
+                            </div>
+                        </form>
+
+                        <h6 class="fw-semibold text-secondary mb-2">Peoples in Trip:</h6>
+                        <ul id="people" class="list-group" style="max-height: 180px; overflow-y: auto;">
+                            <!-- Dynamically populated -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 2. Transaction Form Card -->
+                <div class="card shadow-sm mb-4 border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 fw-bold text-primary">
+                            <i class="bi bi-cash-coin me-2"></i> Record Transaction
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="transactionForm">
+
+                            <!-- Transaction Type Dropdown -->
+                            <div class="mb-3">
+                                <label for="transactionType" class="form-label fw-semibold">Transaction Type</label>
+                                <select id="transactionType" class="form-select">
+                                    <option value="">Select transaction type</option>
+                                    <option value="expense">Expense (Shared with participants)</option>
+                                    <option value="transfer">Advance / Transfer</option>
+                                    <option value="behalf">Paid on Behalf</option>
+                                </select>
+                            </div>
+
+                            <!-- Fieldset 0: Expense -->
+                            <fieldset class="border rounded p-3 mb-3 bg-light">
+                                <legend class="float-none w-auto px-2 fs-6 fw-bold text-primary mb-2">
+                                    <i class="bi bi-cart-check me-1"></i> Expense Details
+                                </legend>
+
+                                <div class="mb-3">
+                                    <label for="expenseDescription" class="form-label fw-semibold">Expense Description</label>
+                                    <input type="text" id="expenseDescription" class="form-control" placeholder="e.g. Hotel, Food, Petrol, Tickets">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="expensePayer" class="form-label fw-semibold">Payer (Who paid?)</label>
+                                    <select id="expensePayer" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="expenseAmount" class="form-label fw-semibold">Amount (₹)</label>
+                                    <input type="number" id="expenseAmount" class="form-control" placeholder="Enter amount" min="0.01" step="any">
+                                </div>
+
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label fw-semibold mb-0">Participants (Shared by)</label>
+                                        <div>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none me-2" id="selectAllParticipantsBtn">Select All</button>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-secondary" id="clearAllParticipantsBtn">Clear</button>
+                                        </div>
+                                    </div>
+                                    <div id="participantsContainer" class="border rounded p-2 bg-white" style="max-height: 140px; overflow-y: auto;">
+                                        <p class="text-muted small mb-0">Add people first to select participants.</p>
+                                    </div>
+                                    <small class="text-muted d-block mt-1">Cost will be split equally among checked participants.</small>
+                                </div>
+                            </fieldset>
+
+                            <!-- Fieldset 1: Transfer -->
+                            <fieldset class="border rounded p-3 mb-3 bg-light">
+                                <legend class="float-none w-auto px-2 fs-6 fw-bold text-success mb-2">
+                                    <i class="bi bi-send me-1"></i> Transfer Details
+                                </legend>
+
+                                <div class="mb-3">
+                                    <label for="transferFrom" class="form-label fw-semibold">From (Sender)</label>
+                                    <select id="transferFrom" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="transferTo" class="form-label fw-semibold">To (Receiver)</label>
+                                    <select id="transferTo" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="transferAmount" class="form-label fw-semibold">Amount (₹)</label>
+                                    <input type="number" id="transferAmount" class="form-control" placeholder="Enter amount" min="0.01" step="any">
+                                </div>
+                            </fieldset>
+
+                            <!-- Fieldset 2: Paid on Behalf -->
+                            <fieldset class="border rounded p-3 mb-3 bg-light">
+                                <legend class="float-none w-auto px-2 fs-6 fw-bold text-warning mb-2">
+                                    <i class="bi bi-person-check me-1"></i> Paid on Behalf Details
+                                </legend>
+
+                                <div class="mb-3">
+                                    <label for="actualPayer" class="form-label fw-semibold">Actual Payer (Who paid)</label>
+                                    <select id="actualPayer" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="debtPerson" class="form-label fw-semibold">On Behalf of (Who owes)</label>
+                                    <select id="debtPerson" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="moneyReceiver" class="form-label fw-semibold">Paid To (Third party receiver)</label>
+                                    <select id="moneyReceiver" class="form-select">
+                                        <option value="">Select person</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="behalfAmount" class="form-label fw-semibold">Amount (₹)</label>
+                                    <input type="number" id="behalfAmount" class="form-control" placeholder="Enter amount" min="0.01" step="any">
+                                </div>
+                            </fieldset>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-check2-circle me-1"></i> Record Transaction
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Transactions, Balances & Settlements -->
+            <div class="col-lg-7">
+
+                <!-- 3. Transactions Table Card -->
+                <div class="card shadow-sm mb-4 border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 fw-bold text-primary">
+                            <i class="bi bi-journal-text me-2"></i> All Transactions
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 8%;">#</th>
+                                        <th style="width: 22%;">Type</th>
+                                        <th style="width: 42%;">Details</th>
+                                        <th style="width: 18%;" class="text-end">Amount</th>
+                                        <th style="width: 10%;" class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactions">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">No transactions recorded yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Individual Balances Card -->
+                <div class="card shadow-sm mb-4 border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 fw-bold text-primary">
+                            <i class="bi bi-scale me-2"></i> Current Balances
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 40%;">Person</th>
+                                        <th style="width: 30%;">Status</th>
+                                        <th style="width: 30%;" class="text-end">Balance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="balances">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">Add people to calculate balances.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Final Settlement Card -->
+                <div class="card shadow-sm border-0 border-start border-warning border-4">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 fw-bold text-dark">
+                            <i class="bi bi-arrow-left-right text-warning me-2"></i> Final Settlements (Who pays whom)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <ul id="settlement" class="list-group">
+                            <li class="list-group-item text-muted">No debts to settle.</li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Custom Notice Modal (replaces native browser alert) -->
+    <div class="modal fade" id="noticeModal" tabindex="-1" aria-labelledby="noticeModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold" id="noticeModalTitle">Notice</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-3" id="noticeModalMessage"></div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Script -->
+    <script src="script.js"></script>
+</body>
+</html>

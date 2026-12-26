@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - Trip Expense & Settlement Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="bg-light min-vh-100 d-flex flex-column">
+    <nav class="navbar navbar-dark bg-primary shadow-sm">
+        <div class="container">
+            <span class="navbar-brand fw-bold fs-4">
+                <i class="bi bi-wallet2 me-2"></i> Trip Expense & Settlement Manager
+            </span>
+            <a href="/register" class="btn btn-outline-light btn-sm">Create Account</a>
+        </div>
+    </nav>
+
+    <main class="container my-auto py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold text-center text-primary mb-1">Welcome Back</h4>
+                        <p class="text-muted text-center small mb-4">Sign in with your email to access your trip expenses.</p>
+
+                        <div id="alertBox" class="alert d-none" role="alert"></div>
+
+                        <form id="loginForm">
+                            <div class="mb-3">
+                                <label for="email" class="form-label fw-semibold">Email Address</label>
+                                <input type="email" id="email" class="form-control" placeholder="you@example.com" autocomplete="username" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="password" class="form-label fw-semibold">Password</label>
+                                <div class="input-group">
+                                    <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
+                                    <button type="button" class="btn btn-outline-secondary" id="togglePassword" title="Show/Hide password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="submitBtn" class="btn btn-primary w-100 fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                            </button>
+                        </form>
+
+                        <p class="text-center small text-muted mt-4 mb-0">
+                            New here? <a href="/register" class="text-decoration-none fw-semibold">Create an account</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const alertBox = document.getElementById('alertBox');
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const passwordInput = document.getElementById('password');
+        const togglePasswordBtn = document.getElementById('togglePassword');
+
+        function showAlert(message, type) {
+            alertBox.className = 'alert alert-' + (type || 'danger');
+            alertBox.textContent = message;
+        }
+
+        togglePasswordBtn.addEventListener('click', function () {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            togglePasswordBtn.innerHTML = isHidden
+                ? '<i class="bi bi-eye-slash"></i>'
+                : '<i class="bi bi-eye"></i>';
+        });
+
+        loginForm.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            alertBox.className = 'alert d-none';
+
+            if (window.location.protocol === 'file:') {
+                showAlert('Please open http://127.0.0.1:3000/login in your browser.', 'warning');
+                return;
+            }
+
+            submitBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value.trim(),
+                        password: passwordInput.value
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.error || 'Sign in failed (' + res.status + ').', 'danger');
+                    return;
+                }
+                window.location.href = '/';
+            } catch (err) {
+                showAlert('Unable to reach server (' + (err && err.message ? err.message : 'network error') + '). Make sure http://127.0.0.1:3000 is running and refresh the page.', 'danger');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
